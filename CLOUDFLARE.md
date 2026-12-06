@@ -65,6 +65,6 @@ using the retained legacy hostname.
 
 ### Cloudflare Worker development
 
-The app runs a TypeScript Worker with request-scoped Effect services for the D1 document store, signed sessions, chat and admin operations. The original Vite client runs unchanged. Local retrieval stays inside the Worker. Preexisting imported chats remain unavailable through the chat and history APIs.
+The app runs a TypeScript Worker with request-scoped Effect services for the D1 document store, signed sessions, chat and admin operations. The Vite client retains the original layout and keeps chat continuations in memory. The typed chat request decodes each reply before rendering it. Local retrieval stays inside the Worker. Preexisting imported chats remain unavailable through the chat and history APIs.
 
 Run `npm ci --prefix edge && npm run check --prefix edge` for strict types, type-aware ESLint, Prettier and tests. `bash scripts/effect-source.sh` creates a local reference checkout of the official source that matches the pinned Effect version.

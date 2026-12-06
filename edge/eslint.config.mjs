@@ -4,10 +4,13 @@ import prettier from 'eslint-config-prettier';
 export default tseslint.config(
   { ignores: ['node_modules/**', '.agent-sources/**', '.wrangler/**', 'dist/**'] },
   {
-    files: ['**/*.ts'],
+    files: ['**/*.{ts,tsx}'],
     extends: [js.configs.recommended, ...tseslint.configs.recommendedTypeChecked],
     languageOptions: {
-      parserOptions: { project: './tsconfig.json', tsconfigRootDir: import.meta.dirname },
+      parserOptions: {
+        project: ['./tsconfig.json', '../client/tsconfig.chat.json'],
+        tsconfigRootDir: import.meta.dirname,
+      },
     },
     rules: {
       '@typescript-eslint/consistent-type-imports': 'error',
