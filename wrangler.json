@@ -19,12 +19,17 @@
       "migrations_dir": "migrations"
     }
   ],
-  "ai": { "binding": "AI" },
+  "ai": {
+    "binding": "AI"
+  },
   "ratelimits": [
     {
       "name": "RATE",
       "namespace_id": "839031",
-      "simple": { "limit": 12, "period": 60 }
+      "simple": {
+        "limit": 12,
+        "period": 60
+      }
     }
   ],
   "vars": {
@@ -32,5 +37,87 @@
     "DAILY_LIMIT": "80",
     "MODEL": "@cf/google/gemma-4-26b-a4b-it",
     "GATEWAY": "default"
+  },
+  "observability": {
+    "enabled": false
+  },
+  "env": {
+    "candidate": {
+      "name": "elly-recovered-candidate",
+      "workers_dev": true,
+      "preview_urls": false,
+      "routes": [],
+      "observability": {
+        "enabled": false
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "elly-production",
+          "database_id": "113e772e-c1e2-4168-a01a-62a22125b45d",
+          "migrations_dir": "migrations"
+        }
+      ],
+      "ai": {
+        "binding": "AI"
+      },
+      "ratelimits": [
+        {
+          "name": "RATE",
+          "namespace_id": "839033",
+          "simple": {
+            "limit": 12,
+            "period": 60
+          }
+        }
+      ],
+      "vars": {
+        "ENVIRONMENT": "candidate",
+        "DAILY_LIMIT": "300",
+        "MODEL": "@cf/google/gemma-4-26b-a4b-it",
+        "GATEWAY": "default"
+      }
+    },
+    "production": {
+      "name": "elly-production",
+      "workers_dev": false,
+      "preview_urls": false,
+      "routes": [
+        {
+          "pattern": "elly.melbourneandrew.com",
+          "custom_domain": true
+        }
+      ],
+      "observability": {
+        "enabled": false
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "elly-production",
+          "database_id": "113e772e-c1e2-4168-a01a-62a22125b45d",
+          "migrations_dir": "migrations"
+        }
+      ],
+      "ai": {
+        "binding": "AI"
+      },
+      "ratelimits": [
+        {
+          "name": "RATE",
+          "namespace_id": "839032",
+          "simple": {
+            "limit": 12,
+            "period": 60
+          }
+        }
+      ],
+      "vars": {
+        "ENVIRONMENT": "production",
+        "DAILY_LIMIT": "300",
+        "MODEL": "@cf/google/gemma-4-26b-a4b-it",
+        "GATEWAY": "default"
+      }
+    }
   }
 }
