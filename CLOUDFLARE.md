@@ -1,38 +1,62 @@
 # Elly on Cloudflare
 
-The checked-in deployment is **private synthetic staging only**. The repository's original Express and Mongoose application remains available in `api/`. The Worker serves the existing client, persists data in D1, and generates chat replies with Gemma 4 A4B through the Workers AI binding and AI Gateway. Prompts and responses have gateway logging disabled. Browser continuations use a signed capability, and the system prompt and retrieved passages are excluded from public responses. Admin authentication supports the original bcrypt password hashes and HS256 token format. Signup, retrieval, upsert and history operations require admin authentication. Clearing history additionally requires an explicit confirmed POST.
+The Worker serves Elly’s original React client and its same-origin API.
+Production uses D1 and Workers AI through the default AI Gateway. Gemma 4 A4B
+gets the active profile’s instructions and up to five matching passages. The
+index ranks every passage in the profile’s knowledge text using BM25. It builds
+in memory without external lookups, embedding API keys or vector indexes.
+Knowledge edits take effect on the next request. This replaces the old Pinecone
+search. Original Pinecone vectors were not recovered.
 
-## Stage verification
+Production allows 300 AI calls per UTC day with a per-client rate limit.
+Worker observability is disabled and AI Gateway content collection is
+disabled explicitly. Chat responses omit the system message and retrieval
+passages. A new conversation stores user and assistant messages only. The app
+does not persist prompts in application logs.
 
-Use Node 22. Install dependencies using `npm ci --prefix client` and `npm ci --prefix edge`. Run `npm run build --prefix client`, `node --test edge/*.test.mjs` and `python3 scripts/test-import.py`. Run `wrangler d1 migrations apply DB --remote` and deploy using Wrangler 4.161.0. Inject the staging-only JWT signing key and bearer gate through Wrangler secrets. Never place passwords, provider keys, tokens, database exports or private conversations in this repository. Staging serves only requests carrying its private bearer token, including static assets.
+## Private source records
 
-The staging database should contain an explicitly synthetic Elle knowledge profile and test-only bcrypt account. `scripts/staging-smoke.py` uses STAGING_KEY and FIXTURE_PASSWORD. It checks login, isolation, admin knowledge, real AI generation based on the fixture, private continuation and persistence. Staging intentionally performs no external Pinecone or OpenAI retrieval. Its text fixture cannot verify the production vector namespace.
+Never commit a Mongo export, profile text, password hash, conversation, signing
+key, or verification question. Store source material in a private directory
+outside the checkout. Verify each manifest count and BSON digest independently,
+then check that serializing the canonical JSONL reproduces the original BSON.
+Copy only `users` and `knowledgeprofiles` to production D1 using parameterized
+inserts. Preserve each canonical document in `documents.doc`, its ObjectId in
+`id` and set `imported=1`. Record field parity and hashes before opening the site.
+The all-collection legacy import helper is only for isolated, offline restore
+rehearsals. Do not load historical chats into application D1.
 
-## Production prerequisites and cutover
+Original chats lack an owner mapping. They stay in the verified offline archive,
+outside every Worker binding. Old chat IDs confer no access. New chats use
+signed continuation capabilities. A valid original account hash allows login,
+but public registration existed on the source: no administrator grants are
+inferred. Verify each authorized administrator separately before creating a
+specific row in `admin_grants`. There is no web route to grant that role.
+Profile edits, signups, retrieval, history and confirmed clearing require
+that role. New signing keys require a fresh login.
 
-1. Establish legitimate operator access to the origin or its MongoDB/Pinecone providers. Inventory all real vhosts, services, writable Mongo databases/collections, indexes and vector namespaces. Identify other consumers before retiring any host. Record the active version, config and DNS privately. Identify all live writers.
-2. Take a recoverable MongoDB dump with provider-native tooling and the originals of the Pinecone index/namespace, dimension, metric, record IDs, values and metadata. Verify backups. Preserve the production JWT signing key, embedding key and Pinecone credentials without logging them. Authenticated live sessions on the original hostname can retain the signing key. A different hostname requires login again.
-3. Export each of the documented Mongo collections with `mongoexport --jsonFormat=canonical` as one document per line, named `users.jsonl`, `knowledgeprofiles.jsonl` and `chathistories.jsonl`. If the live inventory has another collection, ID type, or records too large for D1, extend the migration first. Generate private SQL with `python3 scripts/import-mongo.py <directory>`. Import only into a new empty production D1 after applying the schema. Export D1 to a private SQL file and run `python3 scripts/check-parity.py <source-directory> <D1-export.sql>`. Preserve BSON types and original IDs. Inspect actual scopes, record sizes and indexes before production.
-4. Create a separate Cloudflare Worker, D1 and rate-limit namespace. Supply ENVIRONMENT=production, MODEL, GATEWAY, a daily cap, and the original JWT_SECRET, OPENAI_API_KEY, PINECONE_API_KEY, PINECONE_HOST and PINECONE_NAMESPACE. The allowed Pinecone host comes from the provider index description. Production queries use the existing Pinecone vectors and their original ada-002 embedding space. Profile edits build in fresh namespaces, leaving the old index intact. The staging shortcut is unavailable in production.
-5. Keep any candidate with real records behind Cloudflare Access until verifying the actual Elle configuration, original account login, real grounded chat and continuation, permitted history and edit behavior against isolated copies. The production API needs a finite quota and matching per-IP rate limiter. Back up and fence all origin writers, reconcile any newer writes, and repeat record parity and index checks. Only then activate canonical and legacy web hosts, preserve unrelated DNS/email, verify HTTPS and browser behavior, and clear the fence on the chosen writer.
-6. Keep the original deployment and login materials privately available. To roll back, fence Cloudflare writes and export the latest D1 and active vector namespace. Reconcile new/changed users, profiles and chats into the source-format store, verify identity and namespace parity, then restore DNS and origin services. Never roll back fresh data by merely changing DNS.
+## Deployment
 
-The current Moral Code book contact page links to the legacy Elly hostname.
-Retain that hostname and test the book visitor flow. Do not edit the external
-book website or infer additional Elly domains from its hosting provider.
+Use Node 22 and Wrangler 4.161.0. Run `npm ci --prefix edge`,
+`npm ci --prefix client`, `npm run build --prefix client`,
+`node --test edge/*.test.mjs`, and `python3 scripts/test-import.py`.
+Keep synthetic staging on its existing separate database. The bearer-gated
+candidate uses production D1. Supply candidate-only JWT_SECRET and STAGING_KEY
+secrets and test real retrieval without logging probes or responses. Any test
+conversation must be removed by its exact ID after verifying its test payload.
+Deploy production from a clean verified merge using a distinct JWT_SECRET.
+Production has no workers.dev URL. Its only custom domain is
+`elly.melbourneandrew.com`; legacy traffic is handled separately.
+Once verified, remove the private candidate Worker to close the temporary
+route to production D1. Its database belongs to production and is retained.
 
-### Imported identities and unowned chats
+## Cutover and rollback
 
-Legacy signup was public. Login authenticates an existing account without granting
-administrative access. No imported account is enrolled in `admin_grants`
-automatically. After the owner verifies each intended administrator by trusted
-identity, insert only their specific ObjectId into `admin_grants.user_id`.
-The application provides no HTTP route to grant that privilege. Without a grant,
-a logged-in account cannot read knowledge/history, change the corpus or manage accounts.
-
-Source chats have no trustworthy owner mapping. Every imported document is
-marked as imported for parity. Imported chats remain private archives in D1,
-excluded even from the ordinary administrative history and clear-history routes.
-Do not fabricate a mapping from usernames, matching dates or possession of an old chat ID.
-Only new chats have signed continuation capabilities. API views format BSON dates and
-ObjectIds in their original wire form while the offline records preserve BSON types.
+Re-read all source collection digests immediately before exposing the canonical
+service and before moving legacy traffic. Fence writers or reconcile changes if
+the source diverges. Keep the old host, Mongo source and offline archive for
+rollback. To reverse after any Cloudflare writes, first fence new writes and
+export D1 privately. Reconcile new chats, users and updated profiles by their
+original identifiers and BSON types before changing routing. Do not discard
+new writes by reverting DNS alone. Verify the embed/book contact-page flow
+using the retained legacy hostname.
