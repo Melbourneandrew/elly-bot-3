@@ -28,7 +28,6 @@ export default function Admin() {
       alert("Please enter a persistent message");
       return;
     }
-    console.log(profile);
     setLoading(true);
     let saveProfileRes = await fetch("/api/add-knowledge", {
       method: "POST",
@@ -39,7 +38,6 @@ export default function Admin() {
     });
     if (saveProfileRes.status !== 200)
       return navigate("/login");
-    console.log(saveProfileRes);
     setLoading(false);
   };
 

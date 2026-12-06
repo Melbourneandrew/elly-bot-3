@@ -4,41 +4,31 @@ import UserAvatarImage from "../assets/user-avatar.png";
 export default function Chat() {
   const [newMessage, setNewMessage] = useState("");
   const [messages, setMessages] = useState([]); // [{message: 'hello', sender: 'me'}, {message: 'hello', sender: 'me'}, {message: 'hello', sender: 'me'}
-  const [loading, setLoading] = useState(true);
-  const [chatId, setChatId] = useState(null);
-  const apiURL = import.meta.env.DEV
-    ? "http://localhost:3000"
-    : "https://elly.melbournedev.com/api";
+  const [loading, setLoading] = useState(false);
+  const [chat, setChat] = useState(null);
+  const [error, setError] = useState("");
   const handleNewMessage = async (e) => {
     e.preventDefault();
-    if (newMessage === "") return;
-    console.log(newMessage);
-    const updatedMessages = [
-      ...messages,
-      { role: "user", content: newMessage },
-    ];
-    let postBody = { message: newMessage };
-    if (chatId) postBody.chatId = chatId;
-    postBody = JSON.stringify(postBody);
-
-    setMessages(updatedMessages);
-    setNewMessage("");
+    const message = newMessage.trim();
+    if (!message || loading) return;
     setLoading(true);
-    console.log(postBody);
-    const chatResponse = await fetch(apiURL + "/chat", {
-      method: "POST",
-      body: postBody,
-      headers: {
-        "Content-Type": "application/json",
-      },
-    });
-    let chatCompletedMessages = await chatResponse.json();
-    if (!chatId) setChatId(chatCompletedMessages._id);
-    chatCompletedMessages = chatCompletedMessages.history;
-    console.log(chatCompletedMessages);
-    setLoading(false);
-    setMessages(chatCompletedMessages);
-    if (loading) return;
+    setError("");
+    try {
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message, ...chat }),
+      });
+      if (!response.ok) throw Error("Request failed");
+      const result = await response.json();
+      setChat({ chatId: result._id, continuation: result.continuation });
+      setMessages(result.history);
+      setNewMessage("");
+    } catch {
+      setError("Elly could not reply. Please try again.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -112,11 +102,14 @@ export default function Chat() {
       </div>
       {/* New message input */}
       <div className="fixed bottom-5 w-[800px]">
+        {error && <p role="alert">{error}</p>}
         <form onSubmit={handleNewMessage} autoComplete="off">
           <input
             autoComplete="off"
             type="text"
             name="newMessage"
+            disabled={loading}
+            maxLength={2000}
             placeholder="Send a message to Elly"
             className="input input-bordered w-full max-w"
             value={newMessage}
