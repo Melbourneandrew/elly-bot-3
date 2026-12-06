@@ -45,8 +45,10 @@ candidate uses production D1. Supply candidate-only JWT_SECRET and STAGING_KEY
 secrets and test real retrieval without logging probes or responses. Any test
 conversation must be removed by its exact ID after verifying its test payload.
 Deploy production from a clean verified merge using a distinct JWT_SECRET.
-Production has no workers.dev URL. Its only custom domain is
-`elly.melbourneandrew.com`; legacy traffic is handled separately.
+Production has no workers.dev URL. Production serves both
+`elly.melbourneandrew.com` and `elly.melbournedev.com` as custom domains. The legacy
+record formerly pointed to the retained Hetzner host. Restore that private DNS backup only
+after fencing writes and reconciling changed data if a rollback is needed.
 Once verified, remove the private candidate Worker to close the temporary
 route to production D1. Its database belongs to production and is retained.
 
