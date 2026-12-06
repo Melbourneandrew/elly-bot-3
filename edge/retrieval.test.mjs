@@ -22,3 +22,13 @@ test("term frequency and specificity rank relevant passages; an unrelated query 
   ]);
   assert.deepEqual(retrieve("unicorn", profile), []);
 });
+
+test("an exact legacy Q&A stays paired even when its answer spans multiple passages", () => {
+  const text =
+    "Q: Where is the trail?\nA: Beyond the orchard. " +
+    "More details. ".repeat(90);
+  assert.match(
+    retrieve("Where is the trail", { knowledgeBase: text })[0],
+    /Beyond the orchard/,
+  );
+});

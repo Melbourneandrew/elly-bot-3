@@ -31,7 +31,29 @@ export function passages(text) {
   flush();
   return chunks;
 }
+function exactAnswer(query, text) {
+  // Preserve an original speaker-labelled question and the following answer as
+  // a unit, even when general passage chunking would split a very long answer.
+  const lines = text.split(/\r?\n/);
+  const normal = (x) =>
+    x
+      .normalize("NFKC")
+      .trim()
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}]+/gu, " ")
+      .trim();
+  const needle = normal(query);
+  for (let i = 0; i + 1 < lines.length; i++) {
+    const a = lines[i].trim().match(/^[^:]{1,15}:\s*(.+\?)$/);
+    const b = lines[i + 1].trim().match(/^[^:]{1,15}:\s*(.+)/);
+    if (a && b && normal(a[1]) === needle)
+      return a[1] + " " + b[1].slice(0, 1800);
+  }
+  return null;
+}
 export function retrieve(query, profile) {
+  const exact = exactAnswer(query, profile.knowledgeBase);
+  if (exact) return [exact];
   const docs = passages(profile.knowledgeBase);
   if (!docs.length) return [];
   const terms = Array.from(new Set(words(query)));
