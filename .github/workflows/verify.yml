@@ -13,5 +13,10 @@ jobs:
       - run: npm ci --prefix client
       - run: npm run build --prefix client
       - run: npm ci --prefix edge
-      - run: node --test edge/*.test.mjs
+      - run: npm run check --prefix edge
+      - run: edge/node_modules/.bin/wrangler deploy --env="" --dry-run
+      - run: edge/node_modules/.bin/tsc -p client/tsconfig.chat.json
+      - run: edge/node_modules/.bin/eslint --config edge/eslint.config.mjs client/src/views/{Chat.tsx,sendChat.ts} --max-warnings 0
+      - run: edge/node_modules/.bin/prettier --config edge/.prettierrc.json --check client/src/views/{Chat.tsx,sendChat.ts}
+      - run: edge/node_modules/.bin/tsx --test client/tests/chat.test.mjs
       - run: python3 scripts/test-import.py

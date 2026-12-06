@@ -1,6 +1,6 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import Chat from "./views/Chat.jsx";
+import Chat from "./views/Chat.tsx";
 import Admin from "./views/Admin.jsx";
 import Login from "./views/Login.jsx";
 import {
