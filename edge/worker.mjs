@@ -1,3 +1,4 @@
+import { apiDocument } from "./views.mjs";
 import { compare, hash } from "bcryptjs";
 import { SignJWT, jwtVerify } from "jose";
 import { retrieve, rebuild } from "./retrieval.mjs";
@@ -55,7 +56,7 @@ const query = (env, q, ...args) =>
 const find = (env, c, id) =>
   query(
     env,
-    "SELECT doc,revision FROM documents WHERE collection=? AND id=?",
+    "SELECT doc,revision,imported FROM documents WHERE collection=? AND id=?",
     c,
     id,
   ).first();
@@ -107,10 +108,11 @@ async function body(req) {
     fail(400, "Invalid JSON");
   }
 }
-async function admin(env, req) {
+async function identity(env, req) {
   const user = await verified(env, cookie(req, "token"));
   if (!user?.id || user.scope || !(await find(env, "users", user.id)))
-    fail(401, "Admin login required");
+    fail(401, "Login required");
+  return user.id;
 }
 async function handle(req, env, url) {
   const p = url.pathname.slice(4),
@@ -177,7 +179,7 @@ async function handle(req, env, url) {
       namespace(env),
     ]);
     if (!profile) fail(503, "Elly profile unavailable");
-    if (b.chatId && !prior) fail(404, "Chat not found");
+    if (b.chatId && (!prior || prior.imported)) fail(404, "Chat not found");
     const config = textDoc(profile),
       doc = textDoc(prior) || {
         _id: { $oid: id },
@@ -237,18 +239,26 @@ async function handle(req, env, url) {
       continuation: await signed(env, { scope: "chat", chat: id }),
     });
   }
-  await admin(env, req);
+  const uid = await identity(env, req);
   if (p === "/protected" && m === "GET") return res({ authenticated: true });
+  if (
+    !(await query(
+      env,
+      "SELECT user_id FROM admin_grants WHERE user_id=?",
+      uid,
+    ).first())
+  )
+    fail(403, "Explicit admin grant required");
   if (p === "/knowledge" && m === "GET")
-    return res(textDoc(await profileRow(env)));
+    return res(apiDocument(textDoc(await profileRow(env))));
   if (p === "/history" && m === "GET")
     return res(
       (
         await query(
           env,
-          "SELECT doc FROM documents WHERE collection='chathistories' ORDER BY id",
+          "SELECT doc FROM documents WHERE collection='chathistories' AND imported=0 ORDER BY id",
         ).all()
-      ).results.map(textDoc),
+      ).results.map((row) => apiDocument(textDoc(row))),
     );
   if (p === "/clear-history") {
     if (m !== "POST") fail(405, "Explicit POST required");
@@ -256,7 +266,7 @@ async function handle(req, env, url) {
     if (b.confirm !== "clear-history") fail(400, "Confirmation required");
     await query(
       env,
-      "DELETE FROM documents WHERE collection='chathistories'",
+      "DELETE FROM documents WHERE collection='chathistories' AND imported=0",
     ).run();
     return res({ deleted: true });
   }

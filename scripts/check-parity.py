@@ -9,5 +9,6 @@ if paths!=expected: raise ValueError('Reconcile the Mongo collection inventory b
 for name in sorted(expected):
     rows={r['_id']['$oid']:r for r in map(json.loads,(root/(name+'.jsonl')).read_text().splitlines())}
     fresh={k:json.loads(v) for k,v in conn.execute('select id,doc from documents where collection=?',(name,))}
+    if conn.execute('select count(*) from documents where collection=? and imported=1',(name,)).fetchone()[0]!=len(rows): raise ValueError(name+' has missing archive markers')
     if rows!=fresh: raise ValueError(name+' differs')
     print(name,len(rows),'documents match in full')

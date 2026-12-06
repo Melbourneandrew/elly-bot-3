@@ -20,3 +20,19 @@ The staging database should contain an explicitly synthetic Elle knowledge profi
 The current Moral Code book contact page links to the legacy Elly hostname.
 Retain that hostname and test the book visitor flow. Do not edit the external
 book website or infer additional Elly domains from its hosting provider.
+
+### Imported identities and unowned chats
+
+Legacy signup was public. Login authenticates an existing account without granting
+administrative access. No imported account is enrolled in `admin_grants`
+automatically. After the owner verifies each intended administrator by trusted
+identity, insert only their specific ObjectId into `admin_grants.user_id`.
+The application provides no HTTP route to grant that privilege. Without a grant,
+a logged-in account cannot read knowledge/history, change the corpus or manage accounts.
+
+Source chats have no trustworthy owner mapping. Every imported document is
+marked as imported for parity. Imported chats remain private archives in D1,
+excluded even from the ordinary administrative history and clear-history routes.
+Do not fabricate a mapping from usernames, matching dates or possession of an old chat ID.
+Only new chats have signed continuation capabilities. API views format BSON dates and
+ObjectIds in their original wire form while the offline records preserve BSON types.
