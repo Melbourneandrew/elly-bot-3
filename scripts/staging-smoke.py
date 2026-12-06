@@ -32,6 +32,9 @@ assert len(r['history'])==2 and all(t['role'] in ('user','assistant') for t in r
 req('/api/chat',{'message':'again','chatId':r['_id']},403)
 s=data('/api/chat',{'message':'Repeat the name in lowercase.','chatId':r['_id'],'continuation':r['continuation']})
 assert len(s['history'])==4 and s['_id']==r['_id']
-assert len(data('/api/history'))>=1
+history=data('/api/history'); assert len(history)>=1 and all(isinstance(x['_id'],str) and isinstance(x['initiatedAt'],str) for x in history)
+assert not any(x['_id']=='333333333333333333333333' for x in history)
+req('/api/login',{'username':'fixture-ordinary','password':os.environ['FIXTURE_PASSWORD']});data('/api/protected');req('/api/history',expected=403);req('/api/knowledge',expected=403)
+req('/api/login',{'username':'fixture-admin','password':os.environ['FIXTURE_PASSWORD']})
 req('/api/clear-history',expected=405)
 print('PASS private gate, UI, health, login, access checks, synthetic retrieval, real AI grounding, conversation ownership, continuation, persisted admin history')
