@@ -1,0 +1,36 @@
+{
+  "name": "elly-staging",
+  "main": "edge/worker.mjs",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "routes": [],
+  "assets": {
+    "directory": "client/dist",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "not_found_handling": "single-page-application"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "elly-staging",
+      "database_id": "295f9064-5ca0-481a-bdb9-f4190e5e8135",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "ai": { "binding": "AI" },
+  "ratelimits": [
+    {
+      "name": "RATE",
+      "namespace_id": "839031",
+      "simple": { "limit": 12, "period": 60 }
+    }
+  ],
+  "vars": {
+    "ENVIRONMENT": "staging",
+    "DAILY_LIMIT": "80",
+    "MODEL": "@cf/google/gemma-4-26b-a4b-it",
+    "GATEWAY": "default"
+  }
+}
