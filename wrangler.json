@@ -88,8 +88,7 @@
           "custom_domain": true
         },
         {
-          "pattern": "elly.melbournedev.com",
-          "custom_domain": true,
+          "pattern": "elly.melbournedev.com/*",
           "zone_name": "melbournedev.com"
         }
       ],

@@ -46,8 +46,8 @@ secrets and test real retrieval without logging probes or responses. Any test
 conversation must be removed by its exact ID after verifying its test payload.
 Deploy production from a clean verified merge using a distinct JWT_SECRET.
 Production has no workers.dev URL. Production serves both
-`elly.melbourneandrew.com` and `elly.melbournedev.com` as custom domains. The legacy
-record formerly pointed to the retained Hetzner host. Restore that private DNS backup only
+`elly.melbourneandrew.com` as a custom domain and `elly.melbournedev.com/*` as a Worker route. The legacy
+A record keeps the retained Hetzner address and must be proxied for that route to apply. Restore that private DNS backup only
 after fencing writes and reconciling changed data if a rollback is needed.
 Once verified, remove the private candidate Worker to close the temporary
 route to production D1. Its database belongs to production and is retained.
