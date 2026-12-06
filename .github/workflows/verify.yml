@@ -13,5 +13,6 @@ jobs:
       - run: npm ci --prefix client
       - run: npm run build --prefix client
       - run: npm ci --prefix edge
-      - run: node --test edge/*.test.mjs
+      - run: npm run check --prefix edge
+      - run: edge/node_modules/.bin/wrangler deploy --env="" --dry-run
       - run: python3 scripts/test-import.py

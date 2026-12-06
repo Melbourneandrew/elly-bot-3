@@ -1,6 +1,6 @@
 {
   "name": "elly-staging",
-  "main": "edge/worker.mjs",
+  "main": "edge/worker.ts",
   "compatibility_date": "2026-11-01",
   "workers_dev": true,
   "preview_urls": false,

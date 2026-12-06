@@ -37,9 +37,9 @@ that role. New signing keys require a fresh login.
 
 ## Deployment
 
-Use Node 22 and Wrangler 4.161.0. Run `npm ci --prefix edge`,
+Use Node 22 and the Wrangler version locked in edge. Run `npm ci --prefix edge`,
 `npm ci --prefix client`, `npm run build --prefix client`,
-`node --test edge/*.test.mjs`, and `python3 scripts/test-import.py`.
+`npm run check --prefix edge`, and `python3 scripts/test-import.py`.
 Keep synthetic staging on its existing separate database. The bearer-gated
 candidate uses production D1. Supply candidate-only JWT_SECRET and STAGING_KEY
 secrets and test real retrieval without logging probes or responses. Any test
@@ -62,3 +62,9 @@ export D1 privately. Reconcile new chats, users and updated profiles by their
 original identifiers and BSON types before changing routing. Do not discard
 new writes by reverting DNS alone. Verify the embed/book contact-page flow
 using the retained legacy hostname.
+
+### Cloudflare Worker development
+
+The app runs a TypeScript Worker with request-scoped Effect services for the D1 document store, signed sessions, chat and admin operations. The original Vite client runs unchanged. Local retrieval stays inside the Worker. Preexisting imported chats remain unavailable through the chat and history APIs.
+
+Run `npm ci --prefix edge && npm run check --prefix edge` for strict types, type-aware ESLint, Prettier and tests. `bash scripts/effect-source.sh` creates a local reference checkout of the official source that matches the pinned Effect version.
